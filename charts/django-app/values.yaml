@@ -3,8 +3,8 @@ replicaCount: 2
 
 image:
   # repository і tag автоматично перезаписує Jenkins pipeline (див. Jenkinsfile)
-  repository: <ACCOUNT_ID>.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-django-app
-  tag: latest
+  repository: 703697786238.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-django-app
+  tag: "1-81de825"
   pullPolicy: IfNotPresent
 
 containerPort: 8000
