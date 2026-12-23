@@ -3,8 +3,8 @@ replicaCount: 2
 
 image:
   # repository і tag автоматично перезаписує Jenkins pipeline (див. Jenkinsfile)
-  repository: 703697786238.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-django-app
-  tag: "2-3d0069c"
+  repository: <ACCOUNT_ID>.dkr.ecr.us-west-2.amazonaws.com/final-project-django-app
+  tag: latest
   pullPolicy: IfNotPresent
 
 containerPort: 8000
@@ -29,25 +29,20 @@ autoscaling:
   maxReplicas: 6
   targetCPUUtilizationPercentage: 70
 
-# Змінні середовища з теми 4 (docker-compose.yml / .env.example).
-# Потрапляють у ConfigMap і підключаються до контейнера через envFrom.
+# Метрики Prometheus: окремий порт, якого немає в Service.
+# podMonitor потребує CRD з kube-prometheus-stack
+metrics:
+  port: 8001
+  podMonitor:
+    enabled: true
+    interval: 15s
+
+# Нечутливі змінні середовища — потрапляють у ConfigMap
 config:
   DJANGO_DEBUG: "0"
+  # Адреса балансувальника заздалегідь невідома, а health check звертається за IP пода
   DJANGO_ALLOWED_HOSTS: "*"
-  POSTGRES_DB: django_db
-  POSTGRES_USER: django
-  # Ім'я Service PostgreSQL з цього ж чарту (<release>-postgres) підставляється
-  # автоматично; задайте значення, щоб використати зовнішню БД (напр. RDS)
-  POSTGRES_HOST: ""
-  POSTGRES_PORT: "5432"
 
-# Чутливі змінні — у Secret (теж через envFrom)
-secret:
-  DJANGO_SECRET_KEY: change-me-in-production
-  POSTGRES_PASSWORD: django
-
-# PostgreSQL усередині кластера, щоб застосунок з теми 4 мав БД.
-# Дані зберігаються в emptyDir — лише для навчального середовища.
-postgresql:
-  enabled: true
-  image: postgres:16-alpine
+# Secret із DJANGO_SECRET_KEY і POSTGRES_* (адреса RDS, логін, пароль).
+# Його створює Terraform (Project/main.tf), тому секретів у Git немає
+existingSecret: django-app-secret

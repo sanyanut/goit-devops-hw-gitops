@@ -19,11 +19,3 @@ app.kubernetes.io/name: {{ .Chart.Name }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/component: web
 {{- end -}}
-
-{{- define "django-app.postgresHost" -}}
-{{- if .Values.config.POSTGRES_HOST -}}
-{{- .Values.config.POSTGRES_HOST -}}
-{{- else -}}
-{{- printf "%s-postgres" (include "django-app.fullname" .) -}}
-{{- end -}}
-{{- end -}}

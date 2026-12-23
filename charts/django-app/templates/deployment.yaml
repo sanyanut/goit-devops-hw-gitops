@@ -16,20 +16,14 @@ spec:
       labels:
         {{- include "django-app.selectorLabels" . | nindent 8 }}
       annotations:
-        # Перезапуск подів при зміні ConfigMap/Secret
+        # Перезапуск подів при зміні ConfigMap
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
     spec:
-      {{- if .Values.postgresql.enabled }}
-      # Чекаємо, поки PostgreSQL прийматиме з'єднання (entrypoint одразу робить migrate)
-      initContainers:
-        - name: wait-for-postgres
-          image: busybox:1.37
-          command:
-            - sh
-            - -c
-            - until nc -z {{ include "django-app.postgresHost" . }} {{ .Values.config.POSTGRES_PORT }}; do echo waiting for postgres; sleep 2; done
-      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: django
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -38,12 +32,19 @@ spec:
             - name: http
               containerPort: {{ .Values.containerPort }}
               protocol: TCP
-          # Змінні середовища з ConfigMap та Secret
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          # Змінні середовища з ConfigMap та Secret (його створює Terraform)
           envFrom:
             - configMapRef:
                 name: {{ include "django-app.fullname" . }}-config
             - secretRef:
-                name: {{ include "django-app.fullname" . }}-secret
+                name: {{ .Values.existingSecret }}
           readinessProbe:
             httpGet:
               path: /

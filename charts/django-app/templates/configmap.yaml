@@ -6,8 +6,5 @@ metadata:
     {{- include "django-app.labels" . | nindent 4 }}
 data:
   {{- range $key, $value := .Values.config }}
-  {{- if ne $key "POSTGRES_HOST" }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
-  {{- end }}
-  POSTGRES_HOST: {{ include "django-app.postgresHost" . | quote }}
